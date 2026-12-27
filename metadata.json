@@ -1,0 +1,6 @@
+{
+  "name": "নথি সহায়তা",
+  "description": "An independent informational guide listing official Indian government document portals, required papers checklists, and step-by-step application guides.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
