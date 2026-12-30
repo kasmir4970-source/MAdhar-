@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.AppLanguage
+import com.example.data.AppThemeMode
 import com.example.data.DocCategory
 import com.example.data.DocumentCatalog
 import com.example.data.DocumentGuide
@@ -24,6 +25,7 @@ enum class AppTab {
 
 data class MainUiState(
     val language: AppLanguage = AppLanguage.BENGALI,
+    val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val selectedTab: AppTab = AppTab.HOME,
     val selectedCategory: DocCategory = DocCategory.ALL,
     val searchQuery: String = "",
@@ -31,14 +33,19 @@ data class MainUiState(
     val activeGuideId: String? = null,
     val allGuides: List<DocumentGuide> = DocumentCatalog.allGuides,
     val filteredGuides: List<DocumentGuide> = DocumentCatalog.allGuides,
+    val categoryCounts: Map<DocCategory, Int> = emptyMap(),
     val bookmarkedIds: Set<String> = emptySet(),
-    val checkedDocItems: Set<String> = emptySet()
+    val checkedDocItems: Set<String> = emptySet(),
+    val recentIds: List<String> = emptyList()
 ) {
     val activeGuide: DocumentGuide?
         get() = activeGuideId?.let { id -> allGuides.firstOrNull { it.id == id } }
 
     val savedGuides: List<DocumentGuide>
         get() = allGuides.filter { it.id in bookmarkedIds }
+
+    val recentGuides: List<DocumentGuide>
+        get() = recentIds.mapNotNull { id -> allGuides.firstOrNull { it.id == id } }
 }
 
 private data class NavFilterState(
@@ -52,6 +59,15 @@ private data class NavFilterState(
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val prefsStore = UserPrefsStore(application.applicationContext)
     private val navFilterFlow = MutableStateFlow(NavFilterState())
+
+    private val categoryCounts: Map<DocCategory, Int> = buildMap {
+        put(DocCategory.ALL, DocumentCatalog.allGuides.size)
+        DocCategory.entries
+            .filter { it != DocCategory.ALL }
+            .forEach { cat ->
+                put(cat, DocumentCatalog.allGuides.count { it.category == cat })
+            }
+    }
 
     val uiState: StateFlow<MainUiState> = combine(
         prefsStore.prefsFlow,
@@ -76,6 +92,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         MainUiState(
             language = prefs.language,
+            themeMode = prefs.themeMode,
             selectedTab = nav.selectedTab,
             selectedCategory = nav.selectedCategory,
             searchQuery = nav.searchQuery,
@@ -83,13 +100,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             activeGuideId = nav.activeGuideId,
             allGuides = DocumentCatalog.allGuides,
             filteredGuides = filtered,
+            categoryCounts = categoryCounts,
             bookmarkedIds = prefs.bookmarkedIds,
-            checkedDocItems = prefs.checkedDocItems
+            checkedDocItems = prefs.checkedDocItems,
+            recentIds = prefs.recentIds
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
-        initialValue = MainUiState()
+        initialValue = MainUiState(categoryCounts = categoryCounts)
     )
 
     fun selectTab(tab: AppTab) {
@@ -116,6 +135,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun openGuide(guideId: String) {
         navFilterFlow.value = navFilterFlow.value.copy(activeGuideId = guideId)
+        viewModelScope.launch { prefsStore.recordRecent(guideId) }
     }
 
     fun closeGuide() {
@@ -129,6 +149,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             AppLanguage.BENGALI
         }
         viewModelScope.launch { prefsStore.setLanguage(next) }
+    }
+
+    fun setThemeMode(mode: AppThemeMode) {
+        viewModelScope.launch { prefsStore.setThemeMode(mode) }
     }
 
     fun toggleBookmark(guideId: String) {

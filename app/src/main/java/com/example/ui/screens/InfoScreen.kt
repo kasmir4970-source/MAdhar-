@@ -34,9 +34,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.example.BuildConfig
 import com.example.R
 import com.example.data.AppLanguage
+import com.example.data.AppThemeMode
 import com.example.data.DocumentCatalog
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.text.style.TextAlign
 import com.example.ui.components.IndependentDisclaimerBanner
 import com.example.ui.components.LanguageTogglePill
 import com.example.ui.components.copyUrlToClipboard
@@ -46,7 +53,9 @@ import com.example.ui.components.openOfficialUrl
 @Composable
 fun InfoScreen(
     language: AppLanguage,
+    themeMode: AppThemeMode,
     onToggleLanguage: () -> Unit,
+    onSelectThemeMode: (AppThemeMode) -> Unit,
     onShowMessage: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -92,6 +101,62 @@ fun InfoScreen(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            item(key = "appearance_card") {
+                Surface(
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.DarkMode,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(
+                                text = if (language == AppLanguage.BENGALI) "অ্যাপের থিম" else "Appearance",
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            val modes = listOf(
+                                AppThemeMode.SYSTEM to (if (language == AppLanguage.BENGALI) "সিস্টেম" else "System"),
+                                AppThemeMode.LIGHT to (if (language == AppLanguage.BENGALI) "লাইট" else "Light"),
+                                AppThemeMode.DARK to (if (language == AppLanguage.BENGALI) "ডার্ক" else "Dark")
+                            )
+                            modes.forEach { (mode, label) ->
+                                val selected = mode == themeMode
+                                FilterChip(
+                                    selected = selected,
+                                    onClick = { onSelectThemeMode(mode) },
+                                    label = { Text(label, maxLines = 1) },
+                                    shape = CircleShape,
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+                                    ),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("theme_mode_${mode.code}")
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             item(key = "disclaimer_full") {
                 Surface(
                     shape = MaterialTheme.shapes.large,
@@ -321,7 +386,24 @@ fun InfoScreen(
             }
 
             item(key = "footer_space") {
-                Spacer(modifier = Modifier.height(16.dp))
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = if (language == AppLanguage.BENGALI) {
+                            "নথি সহায়তা · সংস্করণ ${BuildConfig.VERSION_NAME}"
+                        } else {
+                            "Nothi Sahayata · Version ${BuildConfig.VERSION_NAME}"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                }
+                Spacer(modifier = Modifier.height(12.dp))
             }
         }
     }

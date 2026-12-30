@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.BusinessCenter
+import androidx.compose.material.icons.outlined.Construction
 import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.DirectionsCar
@@ -11,10 +12,14 @@ import androidx.compose.material.icons.outlined.FlightTakeoff
 import androidx.compose.material.icons.outlined.FolderShared
 import androidx.compose.material.icons.outlined.Grass
 import androidx.compose.material.icons.outlined.HealthAndSafety
+import androidx.compose.material.icons.outlined.HomeWork
 import androidx.compose.material.icons.outlined.HowToVote
+import androidx.compose.material.icons.outlined.Landscape
 import androidx.compose.material.icons.outlined.LocalHospital
+import androidx.compose.material.icons.outlined.LocalPostOffice
 import androidx.compose.material.icons.outlined.LocalShipping
 import androidx.compose.material.icons.outlined.MedicalServices
+import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.School
@@ -27,12 +32,19 @@ import com.example.ui.theme.CatCertificates
 import com.example.ui.theme.CatDigital
 import com.example.ui.theme.CatHealth
 import com.example.ui.theme.CatIdentity
+import com.example.ui.theme.CatState
 import com.example.ui.theme.CatTransport
 import com.example.ui.theme.CatWork
 
 enum class AppLanguage(val code: String, val badgeLabel: String) {
     BENGALI("bn", "বাংলা"),
     ENGLISH("en", "EN")
+}
+
+enum class AppThemeMode(val code: String) {
+    SYSTEM("system"),
+    LIGHT("light"),
+    DARK("dark")
 }
 
 data class BilingualText(val bn: String, val en: String) {
@@ -46,6 +58,7 @@ enum class DocCategory(
 ) {
     ALL("all", BilingualText("সবগুলো", "All"), CatIdentity),
     IDENTITY("identity", BilingualText("পরিচয়পত্র", "Identity"), CatIdentity),
+    STATE("state", BilingualText("রাজ্য সেবা (WB)", "State (WB)"), CatState),
     TRANSPORT("transport", BilingualText("যানবাহন ও ভ্রমণ", "Transport"), CatTransport),
     HEALTH("health", BilingualText("স্বাস্থ্য ও খাদ্য", "Health & Food"), CatHealth),
     CERTIFICATES("certificates", BilingualText("সার্টিফিকেট", "Certificates"), CatCertificates),
@@ -58,7 +71,10 @@ data class PortalLink(
     val url: String,
     val domain: String,
     val note: BilingualText
-)
+) {
+    val isOfficialGovDomain: Boolean
+        get() = domain.endsWith(".gov.in") || domain.endsWith(".nic.in")
+}
 
 data class DocumentGuide(
     val id: String,
@@ -105,13 +121,32 @@ fun iconForDocument(key: String): ImageVector = when (key) {
     "scholarship" -> Icons.Outlined.School
     "digilocker" -> Icons.Outlined.FolderShared
     "umang" -> Icons.Outlined.PhoneAndroid
+    "banglarbhumi" -> Icons.Outlined.Landscape
+    "wbfood" -> Icons.Outlined.ReceiptLong
+    "wbedistrict" -> Icons.Outlined.VerifiedUser
+    "swasthyasathi" -> Icons.Outlined.HealthAndSafety
+    "vishwakarma" -> Icons.Outlined.Construction
+    "pmay" -> Icons.Outlined.HomeWork
+    "abc" -> Icons.Outlined.MenuBook
+    "indiapost" -> Icons.Outlined.LocalPostOffice
     else -> Icons.Outlined.Description
 }
 
 object DocumentCatalog {
     val allGuides: List<DocumentGuide> by lazy {
-        documentGuidesPart1 + documentGuidesPart2
+        documentGuidesPart1 + documentGuidesPart2 + documentGuidesPart3
     }
+
+    val quickSearchSuggestions: List<BilingualText> = listOf(
+        BilingualText("আধার", "Aadhaar"),
+        BilingualText("প্যান", "PAN"),
+        BilingualText("ভোটার", "Voter"),
+        BilingualText("রেশন", "Ration"),
+        BilingualText("বাংলারভূমি", "Banglarbhumi"),
+        BilingualText("স্বাস্থ্যসাথী", "Swasthya Sathi"),
+        BilingualText("পাসপোর্ট", "Passport"),
+        BilingualText("স্কলারশিপ", "Scholarship")
+    )
 
     val helplines: List<HelplineInfo> = listOf(
         HelplineInfo(
@@ -128,6 +163,11 @@ object DocumentCatalog {
             service = BilingualText("আয়ুষ্মান ভারত (PM-JAY)", "Ayushman Bharat (PM-JAY)"),
             number = "14555",
             note = BilingualText("২৪×৭ স্বাস্থ্য কার্ড সহায়তা", "24x7 Health card assistance")
+        ),
+        HelplineInfo(
+            service = BilingualText("স্বাস্থ্যসাথী হেল্পলাইন (WB)", "Swasthya Sathi Helpline (WB)"),
+            number = "1800-345-5384",
+            note = BilingualText("পশ্চিমবঙ্গ স্বাস্থ্য কার্ড সহায়তা", "West Bengal health card help")
         ),
         HelplineInfo(
             service = BilingualText("কিসান কল সেন্টার", "Kisan Call Centre"),

@@ -5,7 +5,10 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,12 +24,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SearchOff
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -48,12 +55,15 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.R
 import com.example.data.AppLanguage
 import com.example.data.DocCategory
+import com.example.data.DocumentCatalog
 import com.example.data.DocumentGuide
+import com.example.data.iconForDocument
 import com.example.ui.MainUiState
 import com.example.ui.components.CategoryFilterStrip
 import com.example.ui.components.DocumentGuideCard
@@ -131,48 +141,75 @@ fun HomeScreen(
             enter = expandVertically() + fadeIn(),
             exit = shrinkVertically() + fadeOut()
         ) {
-            OutlinedTextField(
-                value = uiState.searchQuery,
-                onValueChange = onUpdateQuery,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp)
-                    .testTag("home_search_input"),
-                placeholder = {
-                    Text(
-                        text = if (lang == AppLanguage.BENGALI) {
-                            "আধার, প্যান, পাসপোর্ট, রেশন বা লিংক খুঁজুন..."
-                        } else {
-                            "Search Aadhaar, PAN, Passport, Ration..."
-                        },
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Outlined.Search,
-                        contentDescription = null
-                    )
-                },
-                trailingIcon = {
-                    if (uiState.searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { onUpdateQuery("") }) {
-                            Icon(
-                                imageVector = Icons.Outlined.Close,
-                                contentDescription = stringResource(R.string.cd_clear_search)
-                            )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = uiState.searchQuery,
+                    onValueChange = onUpdateQuery,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                        .testTag("home_search_input"),
+                    placeholder = {
+                        Text(
+                            text = if (lang == AppLanguage.BENGALI) {
+                                "আধার, প্যান, বাংলারভূমি, রেশন বা লিংক খুঁজুন..."
+                            } else {
+                                "Search Aadhaar, PAN, Banglarbhumi, Ration..."
+                            },
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Outlined.Search,
+                            contentDescription = null
+                        )
+                    },
+                    trailingIcon = {
+                        if (uiState.searchQuery.isNotEmpty()) {
+                            IconButton(onClick = { onUpdateQuery("") }) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Close,
+                                    contentDescription = stringResource(R.string.cd_clear_search)
+                                )
+                            }
                         }
-                    }
-                },
-                singleLine = true,
-                shape = CircleShape,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                    },
+                    singleLine = true,
+                    shape = CircleShape,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                    )
                 )
-            )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    DocumentCatalog.quickSearchSuggestions.forEach { term ->
+                        AssistChip(
+                            onClick = { onUpdateQuery(term.get(lang)) },
+                            label = {
+                                Text(
+                                    text = term.get(lang),
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                            },
+                            shape = CircleShape,
+                            colors = AssistChipDefaults.assistChipColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
+                            ),
+                            modifier = Modifier.testTag("quick_search_${term.en.lowercase().replace(" ", "_")}")
+                        )
+                    }
+                }
+            }
         }
 
         LazyColumn(
@@ -196,11 +233,22 @@ fun HomeScreen(
                         modifier = Modifier.padding(horizontal = 16.dp)
                     )
                 }
+
+                if (uiState.recentGuides.isNotEmpty()) {
+                    item(key = "recent_strip") {
+                        RecentlyViewedStrip(
+                            recentGuides = uiState.recentGuides,
+                            language = lang,
+                            onOpenGuide = onOpenGuide
+                        )
+                    }
+                }
             }
 
             item(key = "category_strip") {
                 CategoryFilterStrip(
                     selectedCategory = uiState.selectedCategory,
+                    categoryCounts = uiState.categoryCounts,
                     language = lang,
                     onSelectCategory = onSelectCategory
                 )
@@ -273,6 +321,79 @@ fun HomeScreen(
 }
 
 @Composable
+private fun RecentlyViewedStrip(
+    recentGuides: List<DocumentGuide>,
+    language: AppLanguage,
+    onOpenGuide: (DocumentGuide) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.History,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp)
+            )
+            Text(
+                text = if (language == AppLanguage.BENGALI) "সম্প্রতি দেখা" else "Recently Viewed",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            recentGuides.forEach { guide ->
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable { onOpenGuide(guide) }
+                        .testTag("recent_guide_${guide.id}")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(30.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(guide.category.accent.copy(alpha = 0.14f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = iconForDocument(guide.iconKey),
+                                contentDescription = null,
+                                tint = guide.category.accent,
+                                modifier = Modifier.size(17.dp)
+                            )
+                        }
+                        Text(
+                            text = guide.shortTitle.get(language),
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun HeroGuideBanner(
     language: AppLanguage,
     totalGuides: Int,
@@ -325,9 +446,9 @@ private fun HeroGuideBanner(
             ) {
                 Text(
                     text = if (language == AppLanguage.BENGALI) {
-                        "$totalGuides+ অফিসিয়াল লিংক"
+                        "${totalGuides}টি অফিসিয়াল গাইড"
                     } else {
-                        "$totalGuides+ Official Links"
+                        "$totalGuides Official Guides"
                     },
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSecondary,

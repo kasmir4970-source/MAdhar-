@@ -16,30 +16,57 @@ private val Context.userPrefsDataStore: DataStore<Preferences> by preferencesDat
 
 data class UserPrefsState(
     val language: AppLanguage = AppLanguage.BENGALI,
+    val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val bookmarkedIds: Set<String> = emptySet(),
-    val checkedDocItems: Set<String> = emptySet()
+    val checkedDocItems: Set<String> = emptySet(),
+    val recentIds: List<String> = emptyList()
 )
 
 class UserPrefsStore(private val context: Context) {
     private object Keys {
         val LANGUAGE = stringPreferencesKey("app_language")
+        val THEME_MODE = stringPreferencesKey("app_theme_mode")
         val BOOKMARKS = stringSetPreferencesKey("bookmarked_guides")
         val CHECKED_DOCS = stringSetPreferencesKey("checked_doc_items")
+        val RECENT_IDS = stringPreferencesKey("recent_guide_ids")
     }
 
     val prefsFlow: Flow<UserPrefsState> = context.userPrefsDataStore.data.map { prefs ->
         val langCode = prefs[Keys.LANGUAGE] ?: AppLanguage.BENGALI.code
         val language = if (langCode == AppLanguage.ENGLISH.code) AppLanguage.ENGLISH else AppLanguage.BENGALI
+        val themeCode = prefs[Keys.THEME_MODE] ?: AppThemeMode.SYSTEM.code
+        val themeMode = AppThemeMode.entries.firstOrNull { it.code == themeCode } ?: AppThemeMode.SYSTEM
+        val recentRaw = prefs[Keys.RECENT_IDS].orEmpty()
+        val recentList = if (recentRaw.isBlank()) emptyList() else recentRaw.split(",").filter { it.isNotBlank() }
+
         UserPrefsState(
             language = language,
+            themeMode = themeMode,
             bookmarkedIds = prefs[Keys.BOOKMARKS] ?: emptySet(),
-            checkedDocItems = prefs[Keys.CHECKED_DOCS] ?: emptySet()
+            checkedDocItems = prefs[Keys.CHECKED_DOCS] ?: emptySet(),
+            recentIds = recentList
         )
     }
 
     suspend fun setLanguage(language: AppLanguage) {
         context.userPrefsDataStore.edit { prefs ->
             prefs[Keys.LANGUAGE] = language.code
+        }
+    }
+
+    suspend fun setThemeMode(themeMode: AppThemeMode) {
+        context.userPrefsDataStore.edit { prefs ->
+            prefs[Keys.THEME_MODE] = themeMode.code
+        }
+    }
+
+    suspend fun recordRecent(guideId: String) {
+        context.userPrefsDataStore.edit { prefs ->
+            val current = prefs[Keys.RECENT_IDS].orEmpty()
+                .split(",")
+                .filter { it.isNotBlank() && it != guideId }
+            val updated = (listOf(guideId) + current).take(5)
+            prefs[Keys.RECENT_IDS] = updated.joinToString(",")
         }
     }
 

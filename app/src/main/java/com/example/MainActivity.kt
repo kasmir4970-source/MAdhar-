@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -51,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.data.AppLanguage
+import com.example.data.AppThemeMode
 import com.example.ui.AppTab
 import com.example.ui.MainUiState
 import com.example.ui.MainViewModel
@@ -66,8 +68,15 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            NothiSahayataTheme {
-                NothiSahayataApp()
+            val viewModel: MainViewModel = viewModel()
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+            val darkTheme = when (uiState.themeMode) {
+                AppThemeMode.SYSTEM -> isSystemInDarkTheme()
+                AppThemeMode.LIGHT -> false
+                AppThemeMode.DARK -> true
+            }
+            NothiSahayataTheme(darkTheme = darkTheme) {
+                NothiSahayataApp(uiState = uiState, viewModel = viewModel)
             }
         }
     }
@@ -75,9 +84,9 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun NothiSahayataApp(
-    viewModel: MainViewModel = viewModel()
+    uiState: MainUiState,
+    viewModel: MainViewModel
 ) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -181,7 +190,9 @@ private fun NothiSahayataApp(
 
                                 AppTab.INFO -> InfoScreen(
                                     language = uiState.language,
+                                    themeMode = uiState.themeMode,
                                     onToggleLanguage = viewModel::toggleLanguage,
+                                    onSelectThemeMode = viewModel::setThemeMode,
                                     onShowMessage = showMessage
                                 )
                             }

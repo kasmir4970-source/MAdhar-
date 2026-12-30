@@ -229,6 +229,7 @@ fun IndependentDisclaimerBanner(
 @Composable
 fun CategoryFilterStrip(
     selectedCategory: DocCategory,
+    categoryCounts: Map<DocCategory, Int>,
     language: AppLanguage,
     onSelectCategory: (DocCategory) -> Unit,
     modifier: Modifier = Modifier
@@ -242,12 +243,18 @@ fun CategoryFilterStrip(
     ) {
         DocCategory.entries.forEach { category ->
             val selected = category == selectedCategory
+            val count = categoryCounts[category]
+            val chipLabel = if (count != null && count > 0) {
+                "${category.label.get(language)} · $count"
+            } else {
+                category.label.get(language)
+            }
             FilterChip(
                 selected = selected,
                 onClick = { onSelectCategory(category) },
                 label = {
                     Text(
-                        text = category.label.get(language),
+                        text = chipLabel,
                         style = MaterialTheme.typography.labelLarge,
                         maxLines = 1
                     )

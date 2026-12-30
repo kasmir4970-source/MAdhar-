@@ -145,7 +145,9 @@ fun DocumentDetailScreen(
         }
 
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -394,6 +396,35 @@ fun DocumentDetailScreen(
                                 )
                             }
                         }
+                        if (guide.requiredDocs.isNotEmpty() && checkedCount == guide.requiredDocs.size) {
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.CheckCircle,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Text(
+                                        text = if (language == AppLanguage.BENGALI) {
+                                            "সব কাগজপত্র প্রস্তুত! এখন অফিসিয়াল ওয়েবসাইটে আবেদন শুরু করতে পারেন।"
+                                        } else {
+                                            "All documents ready! You can proceed to the official portal."
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -459,7 +490,69 @@ fun DocumentDetailScreen(
 
             item(key = "disclaimer") {
                 IndependentDisclaimerBanner(language = language)
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+        }
+
+        val primaryPortal = guide.portalLinks.firstOrNull()
+        if (primaryPortal != null) {
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                tonalElevation = 4.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Button(
+                        onClick = { openOfficialUrl(context, primaryPortal.url, onShowMessage) },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("detail_sticky_open_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
+                            contentDescription = stringResource(R.string.cd_open_link),
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = if (language == AppLanguage.BENGALI) {
+                                "অফিসিয়াল সাইট খুলুন"
+                            } else {
+                                "Open Official Site"
+                            },
+                            maxLines = 1
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            copyUrlToClipboard(context, primaryPortal.url)
+                            onShowMessage(
+                                if (language == AppLanguage.BENGALI) {
+                                    "কপি হয়েছে: ${primaryPortal.domain}"
+                                } else {
+                                    "Copied: ${primaryPortal.domain}"
+                                }
+                            )
+                        },
+                        modifier = Modifier.testTag("detail_sticky_copy_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.ContentCopy,
+                            contentDescription = stringResource(R.string.cd_copy_link),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
             }
         }
     }
